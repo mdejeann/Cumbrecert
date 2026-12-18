@@ -8,6 +8,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { LOCAL_UPLOADS_DIR } from "../storage";
+import { getDb } from "../db";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -35,6 +36,11 @@ async function startServer() {
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.use("/uploads", express.static(LOCAL_UPLOADS_DIR));
+  // Health check para el hosting y el monitor de uptime (mantiene el servicio despierto)
+  app.get("/healthz", async (_req, res) => {
+    const db = await getDb();
+    res.status(db ? 200 : 503).json({ ok: Boolean(db) });
+  });
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
   // tRPC API

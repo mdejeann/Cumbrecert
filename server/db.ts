@@ -32,7 +32,9 @@ export async function getDb() {
         const fs = await import("fs");
         fs.mkdirSync(path.dirname(url.slice(5)), { recursive: true });
       }
-      const db = drizzle(url);
+      // Turso / libSQL remoto: DATABASE_URL=libsql://<db>.turso.io + DATABASE_AUTH_TOKEN
+      const authToken = process.env.DATABASE_AUTH_TOKEN || undefined;
+      const db = drizzle({ connection: { url, authToken } });
       await migrate(db, { migrationsFolder: path.resolve(process.cwd(), "drizzle/sqlite") });
       const { seedIfEmpty, ensureNudosCourse } = await import("./seed");
       await seedIfEmpty(db);
