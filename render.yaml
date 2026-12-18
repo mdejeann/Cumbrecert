@@ -1,0 +1,35 @@
+# Render Blueprint — Cumbrecert (plan gratuito)
+# Docs: https://render.com/docs/blueprint-spec
+#
+# La base de datos NO vive en Render (el disco del plan free se borra en cada
+# reinicio). Se usa Turso (libSQL/SQLite remoto, gratis): ver DEPLOY.md.
+services:
+  - type: web
+    name: cumbrecert
+    runtime: node
+    plan: free
+    region: virginia # la más cercana a Argentina; elegí la misma zona en Turso (AWS us-east-1)
+    branch: local
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: CI
+        value: "true"
+      - key: VITE_APP_ID
+        value: cumbrecert
+      # libsql://<base>-<usuario>.turso.io
+      - key: DATABASE_URL
+        sync: false
+      # Token de Turso (turso db tokens create <base>)
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
+      # Firma de las cookies de sesión; Render genera un valor aleatorio
+      - key: JWT_SECRET
+        generateValue: true
+      # Emails (separados por coma) que siempre tienen rol admin
+      - key: ADMIN_EMAILS
+        sync: false
